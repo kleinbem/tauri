@@ -74,6 +74,19 @@ pub fn download(settings: &Settings) -> crate::Result<Option<PathBuf>> {
 ///
 /// Same as [`download`] for callers that don't have bundler [`Settings`].
 pub fn download_for_target(target: &str, tools_path: &Path) -> crate::Result<Option<PathBuf>> {
+  // Lets packagers without network access, or targets without a prebuilt
+  // plugin, supply one built from tauri-apps/tauri-gstreamer-plugin.
+  if let Some(plugin) = std::env::var_os("TAURI_BUNDLER_GST_PLUGIN_PATH") {
+    let plugin = PathBuf::from(plugin);
+    if !plugin.is_file() {
+      crate::error::bail!(
+        "TAURI_BUNDLER_GST_PLUGIN_PATH points to {}, which is not a file",
+        plugin.display()
+      );
+    }
+    return Ok(Some(plugin));
+  }
+
   let (arch, hash) = if target.starts_with("x86_64") {
     ("x86_64", PLUGIN_SHA256_X86_64)
   } else if target.starts_with("aarch64") {
